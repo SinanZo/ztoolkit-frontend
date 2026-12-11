@@ -67,3 +67,5 @@ jobs:
         run: npm run build
       - name: Lint
         run: npm run lint
+      - name: Verify existing bilingual translation behavior
+        run: node scripts/test-i18n.mjs
