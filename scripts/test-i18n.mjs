@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 
-const server = await createServer({ configFile: false, appType: 'custom', server: { middlewareMode: true, ws: false } });
+const server = await createServer({ configFile: false, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, ws: false } });
 try {
   const { default: i18n } = await server.ssrLoadModule('/src/i18n.js');
   if (!i18n.isInitialized) await new Promise(resolve => i18n.on('initialized', resolve));
