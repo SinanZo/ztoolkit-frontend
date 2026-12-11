@@ -1,0 +1,47 @@
+name: Dependency advisory audit
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/dependency-advisory-audit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/dependency-advisory-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Audit committed lockfile without running package scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/npm-audit.json"
+          status=0
+          npm audit --package-lock-only --ignore-scripts --audit-level=high --json > "$report" || status=$?
+          node - "$report" "$status" <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          const counts = report.metadata?.vulnerabilities;
+          if (!counts || report.error) {
+            console.error('Advisory lookup failed; do not treat missing evidence as a clean scan.');
+            process.exit(2);
+          }
+          for (const level of ['info','low','moderate','high','critical','total']) {
+            if (!Number.isInteger(counts[level]) || counts[level] < 0) process.exit(2);
+            console.log(level + ': ' + counts[level]);
+          }
+          if (counts.high > 0 || counts.critical > 0) process.exit(1);
+          if (Number(process.argv[3]) !== 0) process.exit(2);
+          NODE
