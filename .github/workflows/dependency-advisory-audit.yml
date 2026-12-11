@@ -42,6 +42,9 @@ jobs:
             if (!Number.isInteger(counts[level]) || counts[level] < 0) process.exit(2);
             console.log(level + ': ' + counts[level]);
           }
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            console.log(JSON.stringify({package:name,severity:item.severity,direct:item.isDirect,range:item.range,fixAvailable:item.fixAvailable,via:item.via.map(v=>typeof v==='string'?v:{id:v.source,range:v.range,url:v.url})}));
+          }
           if (counts.high > 0 || counts.critical > 0) process.exit(1);
           if (Number(process.argv[3]) !== 0) process.exit(2);
           NODE
@@ -64,3 +67,5 @@ jobs:
         run: npm run build
       - name: Lint
         run: npm run lint
+      - name: Verify existing bilingual translation behavior
+        run: node scripts/test-i18n.mjs
